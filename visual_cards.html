@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>כרטיסיות אינטראקטיביות - כלים חזותיים</title>
+    
+    <!-- ייבוא גופן Heebo -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* איפוס בסיסי מותאם לאייפריים - צומצמו הרווחים */
+        body {
+            margin: 0;
+            padding: 5px 5px 15px 5px;
+            font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: transparent; 
+            color: #231F20;
+        }
+
+        /* גריד העמודות */
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+
+        /* עיצוב כרטיסיות אינטראקטיביות - עיצוב אנכי וממורכז */
+        .cap-card {
+            width: 100%;
+            text-align: center;
+            padding: 30px 20px 20px 20px;
+            background-color: #ffffff;
+            border: 1px solid #E5E5E5;
+            border-radius: 16px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            font-family: inherit;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            margin: 0;
+        }
+        
+        /* צבעים ייעודיים - פס עליון */
+        .card-1 { border-top: 5px solid #6CB79D; }
+        .card-2 { border-top: 5px solid #C11E6B; }
+        .card-3 { border-top: 5px solid #EBA521; }
+
+        .cap-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.08);
+            border-color: #d1d1d1;
+        }
+        
+        /* סידור פנימי של התוכן בכרטיסייה */
+        .cap-card-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .cap-card-emoji {
+            font-size: 2.2rem;
+            line-height: 1;
+            background-color: #F8F9FA;
+            width: 75px;
+            height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            margin-bottom: 15px;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.04);
+        }
+        .cap-card-title {
+            font-weight: 800;
+            color: #231F20;
+            font-size: 1.25rem;
+            margin-bottom: 8px;
+            line-height: 1.2;
+        }
+        .cap-card-subtitle {
+            font-size: 1rem;
+            color: #4A4A4A;
+            line-height: 1.4;
+        }
+
+        /* כפתור "גלו עוד" בתחתית הכרטיסייה */
+        .cap-card-action {
+            margin-top: auto;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #C11E6B;
+            opacity: 0.6;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .cap-card:hover .cap-card-action {
+            opacity: 1;
+            transform: translateX(-5px);
+        }
+        
+        /* מודאל (חלון קופץ) */
+        .cap-modal-overlay {
+            position: fixed; 
+            top: 0; left: 0; right: 0; bottom: 0; 
+            background: rgba(0,0,0,0.5); 
+            z-index: 9999; 
+            display: none; 
+            align-items: center; 
+            justify-content: center; 
+            backdrop-filter: blur(3px);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .cap-modal-box {
+            background: #ffffff; 
+            width: 90%; 
+            max-width: 500px; 
+            border-radius: 16px; 
+            overflow: hidden; 
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2); 
+            text-align: right;
+            transform: translateY(30px) scale(0.95);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .cap-modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+        .cap-modal-overlay.active .cap-modal-box {
+            transform: translateY(0) scale(1);
+        }
+
+        /* פריטי המודאל הפנימיים */
+        .modal-header {
+            background-color: #C11E6B; 
+            padding: 20px 25px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+        }
+        .modal-title {
+            margin: 0; 
+            color: #ffffff; 
+            font-size: 1.35rem; 
+            font-weight: 700;
+        }
+        .modal-close-btn {
+            background: none; 
+            border: none; 
+            color: #ffffff; 
+            font-size: 2rem; 
+            cursor: pointer; 
+            line-height: 1; 
+            padding: 0;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+        .modal-close-btn:hover { opacity: 1; }
+        
+        .modal-content {
+            padding: 30px 25px; 
+            max-height: 75vh; 
+            overflow-y: auto;
+        }
+        .modal-section-title {
+            color: #231F20; 
+            font-weight: 700; 
+            font-size: 1.15rem; 
+            margin-top: 0; 
+            margin-bottom: 12px; 
+            border-bottom: 3px solid #FDF4F7; 
+            padding-bottom: 5px; 
+            display: inline-block;
+        }
+        
+        .tag-style {
+            background-color: #F8F9FA; 
+            color: #4A4A4A; 
+            border: 1px solid #E5E5E5;
+            padding: 6px 14px; 
+            border-radius: 20px; 
+            font-size: 0.9rem; 
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+<div class="grid-container">
+    
+    <!-- כרטיסייה 1 -->
+    <button class="cap-card card-1" onclick="openCapModal('tool_1')">
+        <div class="cap-card-content">
+            <div class="cap-card-emoji">🎨</div>
+            <div class="cap-card-title">ChatGPT / DALL-E 3</div>
+            <div class="cap-card-subtitle">יצירת תמונות אווירה ותרחישים</div>
+        </div>
+        <div class="cap-card-action">גלו עוד <span>←</span></div>
+    </button>
+    
+    <!-- כרטיסייה 2 -->
+    <button class="cap-card card-2" onclick="openCapModal('tool_2')">
+        <div class="cap-card-content">
+            <div class="cap-card-emoji">✨</div>
+            <div class="cap-card-title">Canva Magic Studio</div>
+            <div class="cap-card-subtitle">אינפוגרפיקות ותרשימים מקצועיים</div>
+        </div>
+        <div class="cap-card-action">גלו עוד <span>←</span></div>
+    </button>
+    
+    <!-- כרטיסייה 3 -->
+    <button class="cap-card card-3" onclick="openCapModal('tool_3')">
+        <div class="cap-card-content">
+            <div class="cap-card-emoji">🌌</div>
+            <div class="cap-card-title">Midjourney</div>
+            <div class="cap-card-subtitle">אמנות חזותית ריאליסטית</div>
+        </div>
+        <div class="cap-card-action">גלו עוד <span>←</span></div>
+    </button>
+
+</div>
+
+<!-- מבנה המודאל -->
+<div id="cap-modal" class="cap-modal-overlay" onclick="closeCapModal(event)">
+    <div class="cap-modal-box" onclick="event.stopPropagation()">
+        <!-- כותרת המודאל -->
+        <div class="modal-header">
+            <h3 id="cap-modal-title" class="modal-title">כותרת</h3>
+            <button onclick="closeCapModal()" class="modal-close-btn">&times;</button>
+        </div>
+        
+        <!-- תוכן המודאל המעודכן -->
+        <div class="modal-content">
+            
+            <!-- באג' רמת קושי -->
+            <div id="cap-modal-level" style="display: inline-block; padding: 4px 14px; border-radius: 20px; font-weight: 700; font-size: 0.9rem; margin-bottom: 15px;"></div>
+            
+            <!-- תיאור קצר -->
+            <p id="cap-modal-description" style="color: #4A4A4A; font-size: 1.1rem; line-height: 1.6; margin-top: 0; margin-bottom: 25px;"></p>
+            
+            <!-- מתי נשתמש -->
+            <div style="margin-bottom: 25px;">
+                <h4 class="modal-section-title">מתי נשתמש בו בקורס?</h4>
+                <ul id="cap-modal-usecases" style="color: #231F20; font-size: 1.05rem; padding-right: 25px; margin: 0; line-height: 1.6;"></ul>
+            </div>
+            
+            <!-- טיפ זהב / פרומפט -->
+            <div style="background-color: #FDF4F7; border-right: 4px solid #C11E6B; padding: 15px 20px; border-radius: 8px; margin-bottom: 25px;">
+                <h4 style="color: #C11E6B; font-weight: 800; font-size: 1.1rem; margin-top: 0; margin-bottom: 8px;">💡 הטיפ שלנו (Best Practice)</h4>
+                <p id="cap-modal-tip" style="color: #4A4A4A; font-size: 1.05rem; margin: 0; line-height: 1.6;"></p>
+            </div>
+            
+            <!-- תגיות -->
+            <div id="cap-modal-tags" style="display: flex; flex-wrap: wrap; gap: 10px; border-top: 1px solid #E5E5E5; padding-top: 20px;"></div>
+            
+        </div>
+    </div>
+</div>
+
+<script>
+    // מאגר הנתונים המעודכן לכרטיסיות ויזואל (שונה לחלוטין מ-NotebookLM)
+    const capData = {
+        "tool_1": {
+            title: 'ChatGPT (DALL-E 3)',
+            level: 'רמת קושי: קל מאוד',
+            levelBg: '#e2f0e4', // ירוק בהיר
+            levelColor: '#155724', // ירוק כהה
+            description: "מחולל התמונות המובנה בתוך ChatGPT מאפשר לייצר דימויים באמצעות שיחה טבעית בעברית. היתרון הגדול שלו הוא היכולת לבקש שינויים ולדייק את התמונה פשוט על ידי כתיבת בקשת המשך.",
+            usecases: [
+                "המחשה של תרחישים (Case Studies) וסיפורי מקרה לממ\"נים.",
+                "יצירת דימויים ויזואליים להסבר מושגים אקדמיים מופשטים.",
+                "הפקת תמונות רקע/אווירה מהירות עבור פתיחים של מצגות שגרתיות."
+            ],
+            tip: "כדי להימנע ממראה של 'תמונת AI קלישאתית', הנחו את המודל על הסגנון העיצובי המבוקש. למשל: במקום לבקש 'איש מדבר בטלפון', בקשו 'איור וקטורי מינימליסטי, בצבעי כחול וכתום, של איש העסקים משוחח, סגנון שטוח ונקי'.",
+            tags: ["שיחה בעברית", "נגיש לכולם", "תמונות אווירה"]
+        },
+        "tool_2": {
+            title: 'Canva Magic Studio',
+            level: 'רמת קושי: בינוני',
+            levelBg: '#FDF4F7', // ורוד בהיר
+            levelColor: '#C11E6B', // ורוד כהה (צבע מותג)
+            description: "בניגוד לכלים שרק מייצרים 'תמונה', Canva היא פלטפורמת עיצוב שלמה שהטמיעה בינה מלאכותית. היא מאפשרת לשלב תוכן טקסטואלי עם אלמנטים גרפיים ליצירת תוצר מוגמר ומעוצב.",
+            usecases: [
+                "המרה של טקסטים ארוכים לאינפוגרפיקות מסכמות.",
+                "עיצוב תרשימי זרימה המציגים תהליכים (למשל מודלים פסיכולוגיים או שלבי מחקר).",
+                "יצירת מצגות אינטראקטיביות וכרטיסיות מידע להטמעה במודל."
+            ],
+            tip: "אל תתנו ל-Canva לכתוב את התוכן עבורכם. השתמשו ב-ChatGPT כדי לחלץ ולזקק את התוכן (למשל: 'סכם את המודל ל-4 כותרות ומשפט הסבר לכל כותרת'), ואת התוצאה המדויקת שקבלתם, הזינו לתוך התבניות המעוצבות של Canva.",
+            tags: ["אינפוגרפיקה", "תרשימים", "עיצוב טקסט"]
+        },
+        "tool_3": {
+            title: 'Midjourney',
+            level: 'רמת קושי: מתקדם',
+            levelBg: '#fcf3e3', // כתום בהיר
+            levelColor: '#b5790a', // כתום כהה
+            description: "מחולל התמונות הנחשב לאיכותי, לאמנותי ולריאליסטי ביותר כיום. העבודה איתו מתבצעת (לרוב) דרך אפליקציית Discord, והוא דורש כתיבת פקודות מדויקות מאוד (Prompts) באנגלית.",
+            usecases: [
+                "יצירת תמונות כריכה (Banners) מרהיבות וייחודיות לעמוד הראשי של הקורס.",
+                "שחזור ויזואלי היפר-ריאליסטי של תקופות היסטוריות או מצבים מדעיים מדויקים.",
+                "מיתוג ויזואלי ברמת פרימיום המקביל לצילום סטודיו מקצועי."
+            ],
+            tip: "Midjourney עובד הכי טוב כששולטים בפרמטרים טכניים בסוף הפרומפט. למשל, הוסיפו '--ar 16:9' כדי לקבל תמונה לרוחב (מעולה למצגות), או ציינו פרטי מצלמה ספציפיים כמו 'shot on 35mm lens, cinematic lighting' כדי לקבל מראה של סרט קולנוע.",
+            tags: ["אמנות חזותית", "ריאליסטי", "הגדרות מתקדמות"]
+        }
+    };
+
+    // פונקציות פתיחה וסגירה
+    function openCapModal(id) {
+        const item = capData[id];
+        if(!item) return;
+        
+        // עדכון כותרת ותיאור
+        document.getElementById('cap-modal-title').innerText = item.title;
+        document.getElementById('cap-modal-description').innerText = item.description;
+        
+        // עדכון באג' רמת קושי
+        const levelBadge = document.getElementById('cap-modal-level');
+        levelBadge.innerText = item.level;
+        levelBadge.style.backgroundColor = item.levelBg;
+        levelBadge.style.color = item.levelColor;
+
+        // עדכון Use Cases וטיפ
+        document.getElementById('cap-modal-usecases').innerHTML = item.usecases.map(t => `<li style="margin-bottom: 8px;">${t}</li>`).join('');
+        document.getElementById('cap-modal-tip').innerText = item.tip;
+        
+        // עדכון תגיות
+        document.getElementById('cap-modal-tags').innerHTML = item.tags.map(t => 
+            `<span class="tag-style"># ${t}</span>`
+        ).join('');
+        
+        const modal = document.getElementById('cap-modal');
+        modal.classList.add('active');
+    }
+
+    function closeCapModal(event) {
+        if (event && event.target !== event.currentTarget) return;
+        document.getElementById('cap-modal').classList.remove('active');
+    }
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') closeCapModal();
+    });
+</script>
+
+</body>
+</html>
